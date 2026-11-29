@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-一个极简的 Windows 电池健康查看器。打开后立即读取 Windows Battery Class Driver，显示健康度；展开后可查看容量、损耗、循环次数、充放电速率等信息。
+一个极简的 Windows 电池健康查看器。打开后立即读取 Windows Battery Class Driver，显示电池健康度，并提供设计容量、满充容量、损耗、循环次数及充电功率等详细信息。
 
 ## 构建
 

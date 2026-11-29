@@ -5,3 +5,4 @@ obj/
 *.suo
 *.pdb
 *.cache
+.DS_Store

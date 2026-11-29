@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Battery Health" Icon="app.ico" Width="480" Height="730"
         MinWidth="420" MinHeight="690" WindowStartupLocation="CenterScreen"
-        Background="#F5F7FA" FontFamily="Segoe UI">
+        Background="#F5F7FA" FontFamily="Segoe UI, Microsoft YaHei UI">
   <Window.Resources>
     <Style x:Key="LabelStyle" TargetType="TextBlock">
       <Setter Property="Margin" Value="0,7"/><Setter Property="Foreground" Value="#667085"/>
@@ -103,7 +103,8 @@
           <TextBlock x:Name="ChargeValue" Grid.Row="6" Grid.Column="1" Style="{StaticResource ValueStyle}" />
           <TextBlock x:Name="LabelPowerText" Grid.Row="7" Text="当前状态" Style="{StaticResource LabelStyle}" />
           <TextBlock x:Name="PowerValue" Grid.Row="7" Grid.Column="1" Style="{StaticResource ValueStyle}" />
-          <TextBlock x:Name="LabelChargePowerText" Grid.Row="8" Text="充电功率" Style="{StaticResource LabelStyle}" />
+          <TextBlock x:Name="LabelChargePowerText" Grid.Row="8" Text="充电功率" Style="{StaticResource LabelStyle}"
+                     ToolTip="实际进入电池的功率，每 5 秒更新；不代表充电器总输出。" />
           <TextBlock x:Name="ChargePowerValue" Grid.Row="8" Grid.Column="1" Style="{StaticResource ValueStyle}"
                      ToolTip="实际进入电池的功率，每 5 秒更新；不代表充电器总输出。" />
         </Grid>

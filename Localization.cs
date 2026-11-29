@@ -11,12 +11,16 @@ public enum AppLanguage
 
 internal static class Localization
 {
+    private static readonly CultureInfo ZhCulture = CultureInfo.GetCultureInfo("zh-CN");
+    private static readonly CultureInfo EnCulture = CultureInfo.GetCultureInfo("en-US");
+
     public static AppLanguage CurrentLanguage { get; set; } =
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase)
             ? AppLanguage.Chinese
             : AppLanguage.English;
 
     public static bool IsChinese => CurrentLanguage == AppLanguage.Chinese;
+    public static CultureInfo FormatCulture => IsChinese ? ZhCulture : EnCulture;
 
     public static string WindowTitle => "Battery Health";
     public static string AppTitle => IsChinese ? "电池健康" : "Battery Health";
@@ -44,7 +48,7 @@ internal static class Localization
     public static string StatusNoBattery => IsChinese ? "未检测到电池" : "No battery detected";
     public static string StatusReadFailed => IsChinese ? "读取失败" : "Failed to read battery";
 
-    public static string HealthLabel(double? health) => health switch
+    public static string HealthLabel(int? health) => health switch
     {
         null => IsChinese ? "设备未提供容量信息" : "Capacity information unavailable",
         >= 80 => IsChinese ? "电池状态良好" : "Battery condition is good",
@@ -56,7 +60,9 @@ internal static class Localization
     public static string UnknownBattery => IsChinese ? "未知电池" : "Unknown Battery";
 
     public static string FormatCycles(uint cycles) =>
-        IsChinese ? $"{cycles:N0} 次" : $"{cycles:N0} cycles";
+        IsChinese
+            ? $"{cycles.ToString("N0", FormatCulture)} 次"
+            : $"{cycles.ToString("N0", FormatCulture)} cycles";
 
     public static string FormatPowerState(BatteryPowerState state) => state switch
     {

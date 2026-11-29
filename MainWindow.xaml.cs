@@ -16,6 +16,12 @@ public partial class MainWindow : Window
         Failed
     }
 
+    private static readonly SolidColorBrush PrimaryBrush = CreateBrush("#2563EB");
+    private static readonly SolidColorBrush NeutralBrush = CreateBrush("#667085");
+    private static readonly SolidColorBrush GoodBrush = CreateBrush("#16A36A");
+    private static readonly SolidColorBrush WarnBrush = CreateBrush("#D58A00");
+    private static readonly SolidColorBrush BadBrush = CreateBrush("#D64545");
+
     private readonly DispatcherTimer refreshTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private ViewStatus viewStatus = ViewStatus.Reading;
     private BatterySnapshot? currentBattery;
@@ -65,6 +71,7 @@ public partial class MainWindow : Window
         LabelChargeText.Text = Localization.LabelChargePercent;
         LabelPowerText.Text = Localization.LabelPowerState;
         LabelChargePowerText.Text = Localization.LabelChargePower;
+        LabelChargePowerText.ToolTip = Localization.ChargePowerToolTip;
         ChargePowerValue.ToolTip = Localization.ChargePowerToolTip;
 
         RenderUI();
@@ -109,6 +116,8 @@ public partial class MainWindow : Window
         {
             case ViewStatus.Reading:
                 HealthText.Text = "—";
+                HealthText.Foreground = PrimaryBrush;
+                HealthBar.Foreground = PrimaryBrush;
                 StatusText.Text = Localization.StatusReading;
                 StatusText.ToolTip = null;
                 HealthBar.Value = 0;
@@ -124,35 +133,43 @@ public partial class MainWindow : Window
                 break;
 
             case ViewStatus.Loaded when currentBattery is not null:
-                var health = currentBattery.HealthPercent;
+                var roundedHealth = currentBattery.RoundedHealthPercent;
                 StatusText.ToolTip = null;
-                HealthText.Text = health is null ? "—" : $"{health:0}%";
-                HealthBar.Value = health ?? 0;
-                StatusText.Text = Localization.HealthLabel(health);
+                HealthText.Text = roundedHealth is int pct ? $"{pct}%" : "—";
+                HealthBar.Value = currentBattery.HealthPercent ?? 0;
+                StatusText.Text = Localization.HealthLabel(roundedHealth);
 
-                var color = health switch
+                var brush = roundedHealth switch
                 {
-                    >= 80 => "#16A36A",
-                    >= 60 => "#D58A00",
-                    null => "#667085",
-                    _ => "#D64545"
+                    >= 80 => GoodBrush,
+                    >= 60 => WarnBrush,
+                    null => NeutralBrush,
+                    _ => BadBrush
                 };
-                HealthText.Foreground = HealthBar.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+                HealthText.Foreground = HealthBar.Foreground = brush;
 
+                var isRelative = currentBattery.IsRelativeCapacity;
                 NameValue.Text = string.IsNullOrWhiteSpace(currentBattery.Name)
                     ? Localization.UnknownBattery
                     : currentBattery.Name;
                 ManufacturerValue.Text = string.IsNullOrWhiteSpace(currentBattery.Manufacturer)
                     ? Localization.NotAvailable
                     : currentBattery.Manufacturer;
-                DesignValue.Text = FormatCapacity(currentBattery.DesignedCapacity);
-                FullValue.Text = FormatCapacity(currentBattery.FullChargedCapacity);
-                WearValue.Text = currentBattery.WearCapacity is uint wear ? FormatCapacity(wear) : Localization.NotAvailable;
-                CycleValue.Text = currentBattery.CycleCount is uint cycles ? Localization.FormatCycles(cycles) : Localization.NotAvailable;
-                ChargeValue.Text = currentBattery.ChargePercent is int charge ? $"{charge}%" : Localization.NotAvailable;
+                DesignValue.Text = FormatCapacity(currentBattery.DesignedCapacity, isRelative);
+                FullValue.Text = FormatCapacity(currentBattery.FullChargedCapacity, isRelative);
+                WearValue.Text = currentBattery.WearCapacity is uint wear
+                    ? FormatCapacity(wear, isRelative)
+                    : Localization.NotAvailable;
+                CycleValue.Text = currentBattery.CycleCount is uint cycles
+                    ? Localization.FormatCycles(cycles)
+                    : Localization.NotAvailable;
+                ChargeValue.Text = currentBattery.ChargePercent is int charge
+                    ? $"{charge}%"
+                    : Localization.NotAvailable;
                 PowerValue.Text = Localization.FormatPowerState(currentBattery.PowerState);
                 ChargePowerValue.Text = currentBattery.ChargePowerWatts is double watts
-                    ? $"{watts:0.0} W" : Localization.NotAvailable;
+                    ? $"{watts.ToString("0.0", Localization.FormatCulture)} W"
+                    : Localization.NotAvailable;
                 break;
         }
     }
@@ -160,6 +177,8 @@ public partial class MainWindow : Window
     private void ShowUnavailable(string message, string? errorDetail)
     {
         HealthText.Text = "—";
+        HealthText.Foreground = NeutralBrush;
+        HealthBar.Foreground = PrimaryBrush;
         StatusText.Text = message;
         StatusText.ToolTip = errorDetail;
         HealthBar.Value = 0;
@@ -173,6 +192,17 @@ public partial class MainWindow : Window
             ChargePowerValue.Text = "—";
     }
 
-    private static string FormatCapacity(uint? capacity) =>
-        capacity is uint value ? $"{value:N0} mWh" : Localization.NotAvailable;
+    private static string FormatCapacity(uint? capacity, bool isRelative)
+    {
+        if (capacity is not uint value) return Localization.NotAvailable;
+        var formatted = value.ToString("N0", Localization.FormatCulture);
+        return isRelative ? formatted : $"{formatted} mWh";
+    }
+
+    private static SolidColorBrush CreateBrush(string hex)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        brush.Freeze();
+        return brush;
+    }
 }
